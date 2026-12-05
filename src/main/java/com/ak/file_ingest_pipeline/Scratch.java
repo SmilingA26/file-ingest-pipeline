@@ -1,6 +1,8 @@
 package com.ak.file_ingest_pipeline;
 
+import com.ak.file_ingest_pipeline.model.ParseResult;
 import com.ak.file_ingest_pipeline.model.PaymentRecord;
+import com.ak.file_ingest_pipeline.model.RowError;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -17,6 +19,7 @@ public class Scratch {
         Path file =Path.of("sample.csv");
         try(BufferedReader reader = Files.newBufferedReader(file)){
             List<PaymentRecord> records = new ArrayList<>();
+            List<RowError> errors = new ArrayList<>();     //to save bad row
             int rowNum=1;           //the header is row 1
             reader.readLine();      //skip header
             String line = reader.readLine();
@@ -27,11 +30,13 @@ public class Scratch {
                     PaymentRecord payment = new PaymentRecord(parts[0],parts[1],new BigDecimal(parts[2]),LocalDate.parse(parts[3]));
                     records.add(payment);
                 } catch (ArrayIndexOutOfBoundsException | NumberFormatException | DateTimeException e) {
-                    System.out.println("Row " + rowNum + " skipped: " + e.getMessage());    //gives bad row
+                    RowError error = new RowError(rowNum,e.getMessage());
+                    errors.add(error);
                 }
                 line = reader.readLine();
             }
-            System.out.println(records);
+            ParseResult result = new ParseResult(records,errors);
+            System.out.println(result);
         }
     }
 }

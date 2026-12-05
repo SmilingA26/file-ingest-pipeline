@@ -23,20 +23,46 @@ public class Scratch {
             int rowNum=1;           //the header is row 1
             reader.readLine();      //skip header
             String line = reader.readLine();
-            while (line!=null){
+            while (line!=null) {
                 rowNum++;           //first data row now 2
-                try{
-                    String [] parts =line.split(",");
-                    PaymentRecord payment = new PaymentRecord(parts[0],parts[1],new BigDecimal(parts[2]),LocalDate.parse(parts[3]));
-                    records.add(payment);
-                } catch (ArrayIndexOutOfBoundsException | NumberFormatException | DateTimeException e) {
-                    RowError error = new RowError(rowNum,e.getMessage());
-                    errors.add(error);
+                try {
+                    String[] parts = line.split(",",-1);
+                    if (parts.length != 4) {
+                        throw new IllegalArgumentException("Expected 4 columns, got " + parts.length);
+                    }
+
+                    String id = parts[0].trim();
+                    if (id.isEmpty()) {
+                        throw new IllegalArgumentException("Missing id");
+                    }
+
+                    BigDecimal amount;
+                    try {
+                        amount = new BigDecimal(parts[2].trim());
+                    } catch (NumberFormatException e) {
+                        throw new IllegalArgumentException("Invalid amount: " + parts[2]);
+                    }
+                    if (amount.signum() <= 0) {
+                        throw new IllegalArgumentException("Amount must be positive");
+                    }
+
+                    LocalDate date;
+                    try {
+                        date = LocalDate.parse(parts[3].trim());
+                    } catch (DateTimeException e) {
+                        throw new IllegalArgumentException("Invalid date: " + parts[3]);
+                    }
+
+                    records.add(new PaymentRecord(id, parts[1].trim(), amount, date));
+
+                } catch (IllegalArgumentException e) {
+                    errors.add(new RowError(rowNum, e.getMessage()));
+                } catch (Exception e) {
+                    errors.add(new RowError(rowNum, "Unexpected error: " + e.getMessage()));
                 }
                 line = reader.readLine();
             }
-            ParseResult result = new ParseResult(records,errors);
-            System.out.println(result);
+            System.out.println(new ParseResult(records, errors));
         }
     }
 }

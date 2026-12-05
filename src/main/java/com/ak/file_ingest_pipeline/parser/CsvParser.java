@@ -61,7 +61,7 @@ public class CsvParser {
                 }
                 line = reader.readLine();
             }
-            return (new ParseResult(records, errors));
+            return new ParseResult(records, errors);
         }
     }
 }
